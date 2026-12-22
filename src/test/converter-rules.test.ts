@@ -31,11 +31,18 @@ describe("video rules", () => {
   const args = buildFfmpegArgs(["a.jpg", "b.jpg", "c.jpg"], "audio.m4a", "out.mp4");
   const value = (flag: string) => args[args.indexOf(flag) + 1];
 
-  it("shows each photo for exactly 2.5 seconds at 30 fps", () => {
+  it("gives each photo 2.5 seconds at 30 fps", () => {
     expect(totalSeconds(3)).toBe(7.5);
     expect(value("-t")).toBe("7.5");
     expect(value("-r")).toBe("30");
+    expect(value("-filter_complex")).toContain("loop=loop=83:size=1");
     expect(value("-filter_complex")).toContain("loop=loop=74:size=1");
+  });
+
+  it("slides each new photo in like a swipe", () => {
+    const filter = value("-filter_complex") ?? "";
+    expect(filter).toContain("xfade=transition=slideleft:duration=0.3:offset=2.5[x1]");
+    expect(filter).toContain("xfade=transition=slideleft:duration=0.3:offset=5[v]");
   });
 
   it("makes 1080x1920 H.264 + AAC in yuv420p with black bars, no cropping", () => {
