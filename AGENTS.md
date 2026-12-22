@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Video encoding runs in the visitor's browser with ffmpeg.wasm (`src/lib/converter.ts`, loaded by dynamic import); the server runtime cannot run an FFmpeg binary.
+- The server only looks posts up (`src/lib/tiktok.server.ts`) and passes TikTok files through `/api/media`, which must keep its host allowlist so it is not an open proxy.
+- FFmpeg arguments and link validation stay in pure modules (`src/lib/ffmpeg-args.ts`, `src/lib/links.ts`) so the rules are unit-tested in `src/test/`.
