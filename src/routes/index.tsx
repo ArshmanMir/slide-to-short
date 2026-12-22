@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_LINKS, parseLinks } from "@/lib/links";
+import { queuedLookup } from "@/lib/lookup-queue";
 import { getSlideshow } from "@/lib/tiktok.functions";
 
 const TITLE = "TikTok Slideshow Converter";
@@ -96,7 +97,11 @@ function Index() {
   const runJob = async (job: Job) => {
     try {
       update(job.id, { status: "downloading", detail: "Finding photos and sound" });
-      const result = await fetchSlideshow({ data: { url: job.url } });
+      const result = await queuedLookup(
+        job.url,
+        () => fetchSlideshow({ data: { url: job.url } }),
+        () => update(job.id, { detail: "Waiting in line, the lookup service is busy" }),
+      );
       if (!result.ok) throw new Error(result.error);
       const { slideshow } = result;
       const { convertSlideshow } = await import("@/lib/converter");
@@ -127,7 +132,9 @@ function Index() {
         ...rest,
         status: "done",
         progress: 100,
-        detail: slideshow.audio ? "With original sound" : "This post has no sound; the video is silent",
+        detail: slideshow.audio
+          ? "With original sound"
+          : "This post has no sound; the video is silent",
         videoUrl,
         fileName: `tiktok-slideshow-${slideshow.id || job.id}.mp4`,
         sizeMb: (blob.size / 1024 / 1024).toFixed(1),
